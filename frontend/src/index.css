@@ -1,16 +1,81 @@
 @import "tailwindcss";
 
+@theme {
+  --font-display: "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  color-scheme: dark;
+  --ws-canvas: #050912;
+  --ws-surface-1: rgba(11, 18, 32, 0.86);
+  --ws-surface-2: rgba(17, 27, 46, 0.92);
+  --ws-border: rgba(148, 163, 184, 0.14);
+  --ws-border-strong: rgba(56, 189, 248, 0.4);
+}
+
+html,
+body {
+  font-family: var(--font-sans);
+  background-color: var(--ws-canvas);
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* TypeUI elevated glass card surface with crisp 1px top specular highlight */
+.ws-card {
+  background: linear-gradient(180deg, rgba(16, 25, 44, 0.88) 0%, rgba(10, 16, 29, 0.94) 100%);
+  border: 1px solid var(--ws-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 12px 32px -12px rgba(2, 6, 23, 0.75);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.ws-card-interactive {
+  transition:
+    border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ws-card-interactive:hover {
+  border-color: rgba(56, 189, 248, 0.32);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 16px 36px -14px rgba(8, 145, 178, 0.25);
+}
+
+/* Subtle tactical background grid */
+.ws-bg-grid {
+  background-image:
+    radial-gradient(ellipse 80% 50% at 15% -10%, rgba(14, 165, 233, 0.14), transparent 60%),
+    radial-gradient(ellipse 65% 45% at 90% 0%, rgba(245, 158, 11, 0.08), transparent 55%),
+    linear-gradient(to right, rgba(148, 163, 184, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+}
+
 @keyframes pulseRing {
   0% {
-    transform: scale(0.95);
-    opacity: 0.85;
+    transform: scale(0.88);
+    opacity: 0.9;
   }
-  70% {
-    transform: scale(1.8);
+  75% {
+    transform: scale(2.15);
     opacity: 0;
   }
   100% {
-    transform: scale(1.8);
+    transform: scale(2.15);
     opacity: 0;
   }
 }
@@ -18,5 +83,79 @@
 .pulse-ring {
   transform-box: fill-box;
   transform-origin: center;
-  animation: pulseRing 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+  animation: pulseRing 2.1s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+}
+
+@keyframes dashFlow {
+  from {
+    stroke-dashoffset: 28;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.route-flow {
+  animation: dashFlow 1.15s linear infinite;
+}
+
+@keyframes radarRotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.radar-sweep {
+  transform-origin: 340px 185px;
+  animation: radarRotate 9s linear infinite;
+}
+
+@keyframes fogPulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.04);
+  }
+}
+
+.fog-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fogPulse 4.2s ease-in-out infinite;
+}
+
+/* Custom sleek dark scrollbar */
+.ws-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.ws-scroll::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.4);
+  border-radius: 9999px;
+}
+.ws-scroll::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.35);
+  border-radius: 9999px;
+}
+.ws-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(56, 189, 248, 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-ring,
+  .route-flow,
+  .radar-sweep,
+  .fog-halo {
+    animation: none !important;
+  }
+  .ws-card-interactive {
+    transition: none !important;
+  }
 }
