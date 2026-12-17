@@ -1,0 +1,89 @@
+{
+  "Comment": "WinterShield Autonomous Cold-Wave & Fog Relief Dispatch State Machine",
+  "StartAt": "ValidateAndTriageSOS",
+  "States": {
+    "ValidateAndTriageSOS": {
+      "Type": "Task",
+      "Resource": "${TriageLambdaArn}",
+      "Comment": "Parses Hindi/Hinglish/English SOS via AWS Strands Agents + computes severity & fog hazard",
+      "ResultPath": "$.triage",
+      "Next": "ReserveShelterInventoryAtomic",
+      "Retry": [
+        {
+          "ErrorEquals": ["States.TaskFailed"],
+          "IntervalSeconds": 1,
+          "MaxAttempts": 2,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "EscalateUnassignedViaSNS"
+        }
+      ]
+    },
+    "ReserveShelterInventoryAtomic": {
+      "Type": "Task",
+      "Resource": "${ReserveInventoryLambdaArn}",
+      "Comment": "Uses DynamoDB Conditional Writes (version optimistic locking) to reserve blankets/beds atomically",
+      "ResultPath": "$.reservation",
+      "Next": "AssignClosestAvailableUnit"
+    },
+    "AssignClosestAvailableUnit": {
+      "Type": "Task",
+      "Resource": "${AssignUnitLambdaArn}",
+      "Comment": "Claims nearest idle relief unit using DynamoDB ConditionExpression attribute_not_exists(activeIncidentId)",
+      "ResultPath": "$.dispatch",
+      "Next": "CheckDispatchAssigned"
+    },
+    "CheckDispatchAssigned": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.dispatch.assigned",
+          "BooleanEquals": true,
+          "Next": "WaitForUnitAcknowledgementSLA"
+        }
+      ],
+      "Default": "EscalateUnassignedViaSNS"
+    },
+    "WaitForUnitAcknowledgementSLA": {
+      "Type": "Wait",
+      "SecondsPath": "$.slaSeconds",
+      "Next": "VerifyAcknowledgementOrReroute"
+    },
+    "VerifyAcknowledgementOrReroute": {
+      "Type": "Task",
+      "Resource": "${VerifySlaLambdaArn}",
+      "Comment": "EventBridge SLA check: confirms ACK or releases lock, auto-reroutes backup unit, and fires Amazon SNS alert",
+      "ResultPath": "$.slaCheck",
+      "Next": "IsIncidentHandled"
+    },
+    "IsIncidentHandled": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.slaCheck.status",
+          "StringEquals": "ESCALATED_REROUTED",
+          "Next": "WaitForUnitAcknowledgementSLA"
+        },
+        {
+          "Variable": "$.slaCheck.status",
+          "StringEquals": "NO_BACKUP_UNITS",
+          "Next": "EscalateUnassignedViaSNS"
+        }
+      ],
+      "Default": "DispatchCompleted"
+    },
+    "EscalateUnassignedViaSNS": {
+      "Type": "Task",
+      "Resource": "${EscalateSnsLambdaArn}",
+      "End": true
+    },
+    "DispatchCompleted": {
+      "Type": "Succeed"
+    }
+  }
+}
