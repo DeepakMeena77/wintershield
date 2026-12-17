@@ -10,4 +10,5 @@ cdk.out/
 .aws-sam/
 local-data/
 *.log
+*.tsbuildinfo
 .DS_Store
