@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Compass, Eye, Snowflake, ThermometerSnowflake } from 'lucide-react';
+import { Eye, MapPin, Snowflake, ThermometerSnowflake } from 'lucide-react';
 import { DispatchUnit, Incident, Shelter } from '../types';
 
 interface WinterMapProps {
@@ -9,10 +9,11 @@ interface WinterMapProps {
   incidents: Incident[];
   selectedIncidentId: string | null;
   onSelectIncident: (id: string) => void;
+  isDark?: boolean;
 }
 
 const VIEW_W = 680;
-const VIEW_H = 390;
+const VIEW_H = 380;
 
 function project(lat: number, lng: number): { x: number; y: number } {
   const minLng = 70.0;
@@ -20,23 +21,22 @@ function project(lat: number, lng: number): { x: number; y: number } {
   const minLat = 17.5;
   const maxLat = 32.0;
   const x = ((lng - minLng) / (maxLng - minLng)) * 568 + 56;
-  const y = ((maxLat - lat) / (maxLat - minLat)) * 314 + 38;
+  const y = ((maxLat - lat) / (maxLat - minLat)) * 304 + 38;
   return { x, y };
 }
 
-type AnchorSide = 'left' | 'right' | 'bottom-left';
+type AnchorSide = 'left' | 'right';
 
 function getLabelPlacement(cityKey: string): { side: AnchorSide; dx: number; dy: number } {
   const key = cityKey.toLowerCase();
-  if (key.includes('pilibanga')) return { side: 'left', dx: -12, dy: -6 };
-  if (key.includes('jaipur')) return { side: 'bottom-left', dx: -12, dy: 16 };
-  if (key.includes('bhubaneswar')) return { side: 'left', dx: -12, dy: 2 };
-  if (key.includes('delhi')) return { side: 'right', dx: 12, dy: -10 };
-  if (key.includes('lucknow')) return { side: 'right', dx: 12, dy: -8 };
-  return { side: 'right', dx: 12, dy: -6 };
+  if (key.includes('pilibanga')) return { side: 'left', dx: -13, dy: -4 };
+  if (key.includes('jaipur')) return { side: 'left', dx: -13, dy: 14 };
+  if (key.includes('bhubaneswar')) return { side: 'left', dx: -13, dy: 2 };
+  if (key.includes('delhi')) return { side: 'right', dx: 13, dy: -8 };
+  if (key.includes('lucknow')) return { side: 'right', dx: 13, dy: -6 };
+  return { side: 'right', dx: 13, dy: -5 };
 }
 
-// Stylized North & East India winter operations contour mapped into 680x390
 const CORRIDOR_PAIRS: Array<[string, string]> = [
   ['pilibanga', 'delhi'],
   ['jaipur', 'delhi'],
@@ -50,7 +50,8 @@ export const WinterMap: React.FC<WinterMapProps> = ({
   units,
   incidents,
   selectedIncidentId,
-  onSelectIncident
+  onSelectIncident,
+  isDark = false
 }) => {
   const [hoveredShelterId, setHoveredShelterId] = useState<string | null>(null);
   const activeIncidents = incidents.filter((i) => i.status !== 'DELIVERED');
@@ -79,91 +80,92 @@ export const WinterMap: React.FC<WinterMapProps> = ({
     }).filter((x): x is { id: string; from: { x: number; y: number }; to: { x: number; y: number } } => x !== null);
   }, [shelters]);
 
+  const mapBg = isDark ? '#0B0D12' : '#EAF0F8';
+  const landFill = isDark ? '#141821' : '#FFFFFF';
+  const landStroke = isDark ? '#272D3D' : '#CBD5E1';
+  const gridStroke = isDark ? 'rgba(255,255,255,0.04)' : 'rgba(15,23,42,0.045)';
+  const cityFill = isDark ? '#F4F4F5' : '#0F172A';
+  const metaFill = isDark ? '#A1A1AA' : '#64748B';
+  const tempAccent = isDark ? '#60A5FA' : '#2563EB';
+  const denseAccent = isDark ? '#FBBF24' : '#D97706';
+
   return (
     <motion.section
-      initial={{ opacity: 0, y: 12 }}
+      initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-      className="ws-card overflow-hidden rounded-2xl p-4"
+      transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+      className="ws-surface overflow-hidden rounded-2xl"
       aria-label="Live Winter Operations Grid"
     >
-      {/* Header + Legend */}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-cyan-500/15 text-cyan-300 ring-1 ring-cyan-400/30">
-            <Compass className="h-3.5 w-3.5" />
-          </span>
+      {/* Clean Card Header + Compact Inline Legend */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ws-border)] px-5 py-3.5">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
+            <MapPin className="h-4 w-4" />
+          </div>
           <div>
-            <h2 className="font-display text-xs font-semibold uppercase tracking-widest text-cyan-300">
-              Live Winter Operations Grid (Cold-Wave &amp; Fog Telemetry)
+            <h2 className="font-display text-sm font-semibold text-[var(--ws-text)]">
+              Live Winter Operations Grid
             </h2>
+            <p className="text-[11px] text-[var(--ws-text-muted)]">
+              North &amp; East India cold-wave corridors · live fog visibility telemetry
+            </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-[11px] font-medium text-slate-300">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-900/80 px-2 py-0.5 ring-1 ring-slate-700/70">
-            <span className="h-2 w-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]" /> Shelter Node
+        <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-[var(--ws-text-secondary)]">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--ws-border)] bg-[var(--ws-surface-muted)] px-2.5 py-1">
+            <span className="h-2 w-2 rounded-full bg-blue-600 dark:bg-blue-400" /> Shelter Node
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-900/80 px-2 py-0.5 ring-1 ring-slate-700/70">
-            <span className="h-2 w-2 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]" /> Active SOS
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--ws-border)] bg-[var(--ws-surface-muted)] px-2.5 py-1">
+            <span className="h-2 w-2 rounded-full bg-amber-500" /> Active SOS
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-900/80 px-2 py-0.5 ring-1 ring-slate-700/70">
-            <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" /> Relief Unit
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--ws-border)] bg-[var(--ws-surface-muted)] px-2.5 py-1">
+            <span className="h-2 w-2 rounded-full bg-emerald-600 dark:bg-emerald-400" /> Relief Unit
           </span>
         </div>
       </div>
 
-      {/* Interactive SVG Radar Map */}
-      <div className="relative overflow-hidden rounded-xl border border-slate-800/80 bg-[#030711]">
-        <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} className="h-[310px] w-full select-none sm:h-[340px]">
+      {/* Crisp Cartographic Canvas */}
+      <div className="relative" style={{ backgroundColor: mapBg }}>
+        <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} className="h-[300px] w-full select-none sm:h-[330px]">
           <defs>
-            <radialGradient id="fogDangerGlow" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="rgba(245, 158, 11, 0.28)" />
-              <stop offset="55%" stopColor="rgba(56, 189, 248, 0.14)" />
-              <stop offset="100%" stopColor="rgba(14, 165, 233, 0)" />
+            <radialGradient id="fogHazardMist" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor={isDark ? 'rgba(245, 158, 11, 0.24)' : 'rgba(217, 119, 6, 0.2)'} />
+              <stop offset="60%" stopColor={isDark ? 'rgba(59, 130, 246, 0.08)' : 'rgba(37, 99, 235, 0.08)'} />
+              <stop offset="100%" stopColor="rgba(37, 99, 235, 0)" />
             </radialGradient>
-            <radialGradient id="fogMildGlow" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="rgba(34, 211, 238, 0.22)" />
-              <stop offset="100%" stopColor="rgba(34, 211, 238, 0)" />
+            <radialGradient id="fogCoolMist" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor={isDark ? 'rgba(59, 130, 246, 0.16)' : 'rgba(37, 99, 235, 0.1)'} />
+              <stop offset="100%" stopColor="rgba(37, 99, 235, 0)" />
             </radialGradient>
-            <linearGradient id="indiaLand" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="rgba(15, 28, 52, 0.72)" />
-              <stop offset="100%" stopColor="rgba(8, 16, 33, 0.55)" />
-            </linearGradient>
-            <linearGradient id="radarCone" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="rgba(34, 211, 238, 0.16)" />
-              <stop offset="100%" stopColor="rgba(34, 211, 238, 0)" />
-            </linearGradient>
-            <filter id="glowSoft" x="-30%" y="-30%" width="160%" height="160%">
-              <feGaussianBlur stdDeviation="2.5" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
+            <filter id="landShadow" x="-10%" y="-10%" width="120%" height="120%">
+              <feDropShadow
+                dx="0"
+                dy="4"
+                stdDeviation="6"
+                floodColor={isDark ? '#000000' : '#0f172a'}
+                floodOpacity={isDark ? '0.45' : '0.07'}
+              />
             </filter>
           </defs>
 
-          {/* Subtle graticule */}
-          {[78, 156, 234, 312].map((y) => (
-            <line key={`hy-${y}`} x1="0" y1={y} x2={VIEW_W} y2={y} stroke="rgba(148,163,184,0.06)" strokeWidth="1" />
+          {/* Subtle coordinate grid */}
+          {[76, 152, 228, 304].map((y) => (
+            <line key={`hy-${y}`} x1="0" y1={y} x2={VIEW_W} y2={y} stroke={gridStroke} strokeWidth="1" />
           ))}
           {[113, 226, 340, 453, 566].map((x) => (
-            <line key={`vx-${x}`} x1={x} y1="0" x2={x} y2={VIEW_H} stroke="rgba(148,163,184,0.06)" strokeWidth="1" />
+            <line key={`vx-${x}`} x1={x} y1="0" x2={x} y2={VIEW_H} stroke={gridStroke} strokeWidth="1" />
           ))}
 
-          {/* Stylized North & East India Landmass Contour */}
+          {/* North & East India Landmass Silhouette */}
           <path
-            d="M 195,18 L 285,22 L 325,65 L 405,105 L 485,122 L 570,130 L 628,118 L 620,178 L 580,222 L 542,272 L 496,332 L 425,365 L 330,374 L 245,356 L 165,285 L 110,235 L 94,172 L 138,108 L 162,56 Z"
-            fill="url(#indiaLand)"
-            stroke="rgba(56, 189, 248, 0.16)"
-            strokeWidth="1.25"
+            d="M 195,18 L 285,22 L 325,64 L 405,102 L 485,118 L 570,126 L 626,114 L 618,174 L 578,218 L 540,266 L 494,322 L 424,354 L 330,362 L 245,346 L 166,278 L 112,230 L 96,168 L 140,106 L 164,56 Z"
+            fill={landFill}
+            stroke={landStroke}
+            strokeWidth="1.4"
+            filter="url(#landShadow)"
           />
-
-          {/* Radar sweep centered near Lucknow/Delhi ops theater */}
-          <g className="radar-sweep" opacity="0.65">
-            <path d="M 340,185 L 340,15 A 170,170 0 0,1 485,95 Z" fill="url(#radarCone)" />
-            <line x1="340" y1="185" x2="340" y2="15" stroke="rgba(34, 211, 238, 0.18)" strokeWidth="1" />
-          </g>
 
           {/* Cold-wave highway & rail corridor backbone */}
           {corridorLines.map((line) => (
@@ -173,52 +175,52 @@ export const WinterMap: React.FC<WinterMapProps> = ({
               y1={line.from.y}
               x2={line.to.x}
               y2={line.to.y}
-              stroke="rgba(56, 189, 248, 0.15)"
-              strokeWidth="1.2"
-              strokeDasharray="3 5"
+              stroke={isDark ? 'rgba(148, 163, 184, 0.22)' : 'rgba(100, 116, 139, 0.25)'}
+              strokeWidth="1.35"
+              strokeDasharray="4 4"
             />
           ))}
 
-          {/* Dense fog volumetric hazard halos */}
+          {/* Fog visibility envelopes */}
           {shelters.map((s) => {
             const { x, y } = project(s.lat, s.lng);
             const denseFog = s.fogVisibilityM <= 80;
-            const fogRadius = denseFog ? 46 : 26;
+            const fogRadius = denseFog ? 44 : 26;
             return (
               <g key={`fog-${s.shelterId}`}>
                 <circle
                   cx={x}
                   cy={y}
                   r={fogRadius}
-                  fill={denseFog ? 'url(#fogDangerGlow)' : 'url(#fogMildGlow)'}
+                  fill={denseFog ? 'url(#fogHazardMist)' : 'url(#fogCoolMist)'}
                   className={denseFog ? 'fog-halo' : undefined}
                 />
                 {denseFog && (
                   <circle
                     cx={x}
                     cy={y}
-                    r={fogRadius - 6}
+                    r={fogRadius - 7}
                     fill="none"
-                    stroke="rgba(251, 191, 36, 0.35)"
+                    stroke={isDark ? 'rgba(251, 191, 36, 0.35)' : 'rgba(217, 119, 6, 0.35)'}
                     strokeWidth="1"
-                    strokeDasharray="3 4"
+                    strokeDasharray="3 3"
                   />
                 )}
               </g>
             );
           })}
 
-          {/* Curved Dispatch Arcs with animated flow & traveling beacon */}
+          {/* Animated Curved Dispatch Trajectories */}
           {activeIncidents.map((inc) => {
             const unit = units.find((u) => u.unitId === inc.assignedUnitId);
             if (!unit) return null;
             const from = project(unit.lat, unit.lng);
             const to = project(inc.lat, inc.lng);
             const mx = (from.x + to.x) / 2;
-            const my = (from.y + to.y) / 2 - 26;
+            const my = (from.y + to.y) / 2 - 28;
             const arcD = `M ${from.x} ${from.y} Q ${mx} ${my} ${to.x} ${to.y}`;
             const selected = inc.incidentId === selectedIncidentId;
-            const routeColor = inc.status === 'IN_TRANSIT' ? '#34d399' : '#f59e0b';
+            const routeColor = inc.status === 'IN_TRANSIT' ? '#059669' : '#2563EB';
 
             return (
               <g key={`arc-${inc.incidentId}`}>
@@ -226,26 +228,25 @@ export const WinterMap: React.FC<WinterMapProps> = ({
                   d={arcD}
                   fill="none"
                   stroke={routeColor}
-                  strokeOpacity={0.22}
-                  strokeWidth={selected ? 4 : 2.5}
+                  strokeOpacity={0.2}
+                  strokeWidth={selected ? 4.5 : 3}
                 />
                 <path
                   d={arcD}
                   fill="none"
                   stroke={routeColor}
-                  strokeWidth={selected ? 2.4 : 1.6}
+                  strokeWidth={selected ? 2.4 : 1.75}
                   strokeDasharray="7 7"
                   className="route-flow"
-                  filter="url(#glowSoft)"
                 />
-                <circle r={selected ? 3.5 : 2.5} fill="#ffffff" filter="url(#glowSoft)">
-                  <animateMotion dur="2s" repeatCount="indefinite" path={arcD} />
+                <circle r={selected ? 4 : 3} fill={routeColor} stroke="#ffffff" strokeWidth="1.5">
+                  <animateMotion dur="1.9s" repeatCount="indefinite" path={arcD} />
                 </circle>
               </g>
             );
           })}
 
-          {/* Shelters with collision-free label placements */}
+          {/* Shelters with clean zero-overlap labels */}
           {shelters.map((s) => {
             const { x, y } = project(s.lat, s.lng);
             const placement = getLabelPlacement(s.cityKey);
@@ -264,56 +265,60 @@ export const WinterMap: React.FC<WinterMapProps> = ({
                 <circle
                   cx={x}
                   cy={y}
-                  r={isHovered ? 11 : 8}
-                  fill="rgba(34, 211, 238, 0.16)"
-                  stroke={isHovered ? '#67e8f9' : 'rgba(34, 211, 238, 0.4)'}
-                  strokeWidth={1}
+                  r={isHovered ? 12 : 8.5}
+                  fill={isDark ? 'rgba(59, 130, 246, 0.16)' : 'rgba(37, 99, 235, 0.12)'}
+                  stroke={isHovered ? tempAccent : 'transparent'}
+                  strokeWidth={1.25}
                 />
                 <circle
                   cx={x}
                   cy={y}
-                  r={5}
-                  fill={denseFog ? '#fbbf24' : '#22d3ee'}
-                  stroke="#04101d"
-                  strokeWidth={1.5}
+                  r={5.2}
+                  fill={denseFog ? denseAccent : tempAccent}
+                  stroke="#FFFFFF"
+                  strokeWidth={1.75}
                 />
                 <text
                   x={x + placement.dx}
                   y={y + placement.dy}
                   textAnchor={textAnchor}
-                  fontSize="10.5"
-                  fontFamily="Space Grotesk, sans-serif"
+                  fontSize="11"
+                  fontFamily="Geist, Inter, sans-serif"
                   fontWeight="600"
-                  fill="#f1f5f9"
+                  fill={cityFill}
                 >
                   {cityLabel}{' '}
-                  <tspan fill={denseFog ? '#fcd34d' : '#67e8f9'} fontFamily="JetBrains Mono, monospace" fontSize="9.5">
+                  <tspan
+                    fill={denseFog ? denseAccent : tempAccent}
+                    fontFamily="JetBrains Mono, monospace"
+                    fontSize="10"
+                  >
                     {s.tempC}°C · {s.fogVisibilityM}m
                   </tspan>
                 </text>
                 <text
                   x={x + placement.dx}
-                  y={y + placement.dy + 11.5}
+                  y={y + placement.dy + 12.5}
                   textAnchor={textAnchor}
-                  fontSize="8.8"
+                  fontSize="9.2"
                   fontFamily="JetBrains Mono, monospace"
-                  fill="#94a3b8"
+                  fill={metaFill}
                 >
-                  {s.availableBlankets} blk · {s.availableBeds} beds
+                  {s.availableBlankets} blankets · {s.availableBeds} beds
                 </text>
               </g>
             );
           })}
 
-          {/* Relief Fleet Units */}
+          {/* Fleet Relief Units */}
           {units.map((u) => {
             const { x, y } = project(u.lat, u.lng);
             const color =
               u.status === 'OFFLINE_TIMEOUT'
-                ? '#fb7185'
+                ? '#DC2626'
                 : u.status === 'IDLE'
-                  ? '#34d399'
-                  : '#fbbf24';
+                  ? '#10B981'
+                  : '#D97706';
             return (
               <g key={u.unitId}>
                 <title>
@@ -326,8 +331,8 @@ export const WinterMap: React.FC<WinterMapProps> = ({
                   height={9}
                   rx={2.5}
                   fill={color}
-                  stroke="#020617"
-                  strokeWidth={1.25}
+                  stroke="#FFFFFF"
+                  strokeWidth={1.5}
                 />
               </g>
             );
@@ -343,40 +348,43 @@ export const WinterMap: React.FC<WinterMapProps> = ({
                 className="cursor-pointer"
                 onClick={() => onSelectIncident(inc.incidentId)}
               >
-                <circle cx={x} cy={y} r={16} fill="rgba(245, 158, 11, 0.25)" className="pulse-ring" />
+                <circle cx={x} cy={y} r={16} fill="rgba(245, 158, 11, 0.28)" className="pulse-ring" />
                 <circle
                   cx={x}
                   cy={y}
                   r={selected ? 7.5 : 6}
-                  fill="#f59e0b"
-                  stroke={selected ? '#ffffff' : '#451a03'}
-                  strokeWidth={selected ? 2.2 : 1.5}
-                  filter="url(#glowSoft)"
+                  fill="#F59E0B"
+                  stroke="#FFFFFF"
+                  strokeWidth={selected ? 2.4 : 1.75}
                 />
               </g>
             );
           })}
         </svg>
 
-        {/* Bottom HUD Hub Telemetry Bar */}
+        {/* Bottom Hub Telemetry Strip */}
         {inspectedShelter && (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800/80 bg-slate-950/85 px-3.5 py-2 text-[11px]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--ws-border)] bg-[var(--ws-surface)]/95 px-5 py-2.5 text-xs backdrop-blur">
             <div className="flex items-center gap-2">
-              <Snowflake className="h-3.5 w-3.5 text-cyan-400" />
-              <span className="font-semibold text-slate-100">{inspectedShelter.name}</span>
-              <span className="text-slate-400">({inspectedShelter.cityDisplay})</span>
+              <Snowflake className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+              <span className="font-semibold text-[var(--ws-text)]">{inspectedShelter.name}</span>
+              <span className="text-[var(--ws-text-muted)]">({inspectedShelter.cityDisplay})</span>
             </div>
-            <div className="flex flex-wrap items-center gap-4 font-mono text-slate-300">
-              <span className="inline-flex items-center gap-1">
-                <ThermometerSnowflake className="h-3.5 w-3.5 text-sky-400" />
+            <div className="flex flex-wrap items-center gap-4 font-mono text-[11px]">
+              <span className="inline-flex items-center gap-1 text-[var(--ws-text-secondary)]">
+                <ThermometerSnowflake className="h-3.5 w-3.5 text-blue-500" />
                 {inspectedShelter.tempC}°C
               </span>
-              <span className="inline-flex items-center gap-1">
-                <Eye className="h-3.5 w-3.5 text-amber-400" />
+              <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
+                <Eye className="h-3.5 w-3.5" />
                 {inspectedShelter.fogVisibilityM}m vis
               </span>
-              <span className="text-cyan-300">{inspectedShelter.availableBlankets} blankets</span>
-              <span className="text-emerald-300">{inspectedShelter.availableBeds} beds</span>
+              <span className="font-medium text-blue-600 dark:text-blue-400">
+                {inspectedShelter.availableBlankets} blankets
+              </span>
+              <span className="font-medium text-emerald-600 dark:text-emerald-400">
+                {inspectedShelter.availableBeds} beds
+              </span>
             </div>
           </div>
         )}
