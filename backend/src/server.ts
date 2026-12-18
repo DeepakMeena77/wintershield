@@ -113,6 +113,11 @@ app.post('/api/demo/fog-spike', (req, res) => {
   res.json(getSnapshot());
 });
 
+app.post('/api/weather/sync', async (_req, res) => {
+  const summary = await engine.syncLiveWeather();
+  res.json({ ...summary, snapshot: getSnapshot() });
+});
+
 app.post('/api/reset', (_req, res) => {
   engine.reset();
   res.json(getSnapshot());

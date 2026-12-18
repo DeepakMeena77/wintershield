@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { SNSClient, PublishCommand } from '@aws-sdk/client-sns';
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
@@ -432,7 +433,7 @@ export class WinterShieldWorkflowEngine {
       }
     }
 
-    const s3ProofUri = await this.putS3Proof(incident, {
+    const proofPayload = {
       incidentId: incident.incidentId,
       city: incident.cityDisplay,
       deliveredBy: incident.assignedUnitCallSign,
@@ -440,10 +441,13 @@ export class WinterShieldWorkflowEngine {
       medicalKitsDelivered: incident.medicalKits,
       proofNotes,
       verifiedAt: new Date().toISOString()
-    });
+    };
+    const sha256Seal = crypto.createHash('sha256').update(JSON.stringify(proofPayload)).digest('hex');
+    const s3ProofUri = await this.putS3Proof(incident, { ...proofPayload, sha256Seal });
 
     incident.status = 'DELIVERED';
     incident.s3ProofUri = s3ProofUri;
+    incident.sha256Seal = sha256Seal;
     incident.version += 1;
     incident.execution.currentState = 'DispatchCompleted';
     incident.execution.status = 'SUCCEEDED';
@@ -452,12 +456,12 @@ export class WinterShieldWorkflowEngine {
       state: 'DispatchCompleted',
       status: 'SUCCEEDED',
       timestamp: new Date().toISOString(),
-      detail: `Proof stored at ${s3ProofUri}; unit returned to IDLE pool`,
+      detail: `Proof stored at ${s3ProofUri} (SHA-256 ${sha256Seal.slice(0, 12)}...); unit returned to IDLE pool`,
       durationMs: 6
     });
     this.store.saveIncident(incident);
 
-    this.emit('S3', 'SUCCESS', 'Delivery Proof Archived', s3ProofUri, incidentId);
+    this.emit('S3', 'SUCCESS', 'Delivery Proof Archived', `${s3ProofUri} · SHA-256 ${sha256Seal.slice(0, 12)}...`, incidentId);
     this.callbacks.onStateChange?.();
     return incident;
   }
@@ -594,5 +598,48 @@ export class WinterShieldWorkflowEngine {
         : `Fog threshold crossed for ${cityKey}.`
     );
     this.callbacks.onStateChange?.();
+  }
+
+  async syncLiveWeather(): Promise<{ synced: number; source: 'open-meteo-live' | 'cold-wave-drill' }> {
+    const shelters = this.store.listShelters();
+    let synced = 0;
+
+    await Promise.all(
+      shelters.map(async (s) => {
+        try {
+          const url = `https://api.open-meteo.com/v1/forecast?latitude=${s.lat}&longitude=${s.lng}&current=temperature_2m,visibility`;
+          const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
+          if (!res.ok) return;
+          const data = (await res.json()) as {
+            current?: { temperature_2m?: number; visibility?: number };
+          };
+          const temp = data.current?.temperature_2m;
+          const vis = data.current?.visibility;
+          if (typeof temp === 'number') {
+            this.store.updateShelterWeather(
+              s.shelterId,
+              temp,
+              typeof vis === 'number' ? Math.min(vis, 9999) : s.fogVisibilityM,
+              'open-meteo-live'
+            );
+            synced += 1;
+          }
+        } catch {
+          // Keep resilient local telemetry if offline
+        }
+      })
+    );
+
+    const source = synced > 0 ? 'open-meteo-live' : 'cold-wave-drill';
+    this.emit(
+      'EventBridge',
+      synced > 0 ? 'SUCCESS' : 'INFO',
+      synced > 0 ? 'Live Open-Meteo Telemetry Synced' : 'Weather Sync Fallback (Cold-Wave Drill)',
+      synced > 0
+        ? `Synced live ambient temperature & visibility across ${synced}/6 Indian hubs via Open-Meteo API.`
+        : 'Retained deterministic severe cold-wave & dense-fog drill conditions.'
+    );
+    this.callbacks.onStateChange?.();
+    return { synced, source };
   }
 }

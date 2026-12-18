@@ -290,10 +290,28 @@ export class DynamoTableStore {
       if (s.cityKey === cityKey) {
         s.fogVisibilityM = newVisibilityM;
         s.tempC = Math.max(2.1, Number((s.tempC - 1.5).toFixed(1)));
+        s.weatherSource = 'cold-wave-drill';
+        s.weatherUpdatedAt = new Date().toISOString();
         s.version += 1;
         return { ...s };
       }
     }
     return undefined;
+  }
+
+  updateShelterWeather(
+    shelterId: string,
+    tempC: number,
+    fogVisibilityM: number,
+    source: 'open-meteo-live' | 'cold-wave-drill'
+  ): Shelter | undefined {
+    const s = this.shelters.get(shelterId);
+    if (!s) return undefined;
+    s.tempC = Number(tempC.toFixed(1));
+    s.fogVisibilityM = Math.max(20, Math.round(fogVisibilityM));
+    s.weatherSource = source;
+    s.weatherUpdatedAt = new Date().toISOString();
+    s.version += 1;
+    return { ...s };
   }
 }

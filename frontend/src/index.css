@@ -7,20 +7,18 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
-/* TypeUI Sleek + Shadcn Design Tokens (Arctic Daylight default, Zinc OLED dark variant) */
+/* TypeUI Sleek + Shadcn Design Tokens */
 :root {
   color-scheme: light;
   --ws-bg: #f5f7fb;
   --ws-bg-pattern: rgba(15, 23, 42, 0.035);
   --ws-surface: #ffffff;
   --ws-surface-muted: #f1f5f9;
-  --ws-surface-elevated: #ffffff;
   --ws-border: #e2e8f0;
   --ws-border-strong: #cbd5e1;
   --ws-text: #0f172a;
   --ws-text-secondary: #475569;
   --ws-text-muted: #64748b;
-  --ws-accent: #2563eb;
   --ws-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -8px rgba(15, 23, 42, 0.07);
   --ws-shadow-hover: 0 4px 12px rgba(15, 23, 42, 0.06), 0 14px 30px -10px rgba(37, 99, 235, 0.12);
 }
@@ -31,15 +29,13 @@
   --ws-bg-pattern: rgba(255, 255, 255, 0.03);
   --ws-surface: #111114;
   --ws-surface-muted: #18181b;
-  --ws-surface-elevated: #141418;
   --ws-border: rgba(255, 255, 255, 0.09);
-  --ws-border-strong: rgba(255, 255, 255, 0.16);
+  --ws-border-strong: rgba(255, 255, 255, 0.17);
   --ws-text: #fafafa;
   --ws-text-secondary: #a1a1aa;
   --ws-text-muted: #71717a;
-  --ws-accent: #3b82f6;
   --ws-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px -12px rgba(0, 0, 0, 0.7);
-  --ws-shadow-hover: 0 4px 16px rgba(0, 0, 0, 0.5), 0 16px 36px -12px rgba(59, 130, 246, 0.18);
+  --ws-shadow-hover: 0 4px 16px rgba(0, 0, 0, 0.5), 0 16px 36px -12px rgba(59, 130, 246, 0.2);
 }
 
 html,
@@ -70,10 +66,7 @@ body {
   background-color: var(--ws-surface);
   border: 1px solid var(--ws-border);
   box-shadow: var(--ws-shadow);
-  transition:
-    background-color 200ms ease,
-    border-color 200ms ease,
-    box-shadow 200ms ease;
+  transition: background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
 }
 
 .ws-surface-interactive {
@@ -83,8 +76,7 @@ body {
   transition:
     transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 180ms ease,
-    box-shadow 180ms ease,
-    background-color 180ms ease;
+    box-shadow 180ms ease;
 }
 
 .ws-surface-interactive:hover {
@@ -97,26 +89,39 @@ body {
   border: 1px solid var(--ws-border);
 }
 
-/* Smooth GPU-composited map micro-animations */
-@keyframes pulseRing {
+/* Leaflet map overrides so controls align with TypeUI */
+.leaflet-container {
+  font-family: var(--font-sans) !important;
+  z-index: 10 !important;
+  background: #e9eff7 !important;
+}
+
+.dark .leaflet-container {
+  background: #0c0e13 !important;
+}
+
+.leaflet-control-attribution {
+  font-size: 9px !important;
+  opacity: 0.65;
+}
+
+@keyframes sosBeacon {
   0% {
-    transform: scale(0.85);
-    opacity: 0.75;
+    transform: scale(0.8);
+    opacity: 0.85;
   }
   75% {
-    transform: scale(2.25);
+    transform: scale(2.4);
     opacity: 0;
   }
   100% {
-    transform: scale(2.25);
+    transform: scale(2.4);
     opacity: 0;
   }
 }
 
-.pulse-ring {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: pulseRing 2.2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+.sos-beacon-ring {
+  animation: sosBeacon 1.9s cubic-bezier(0.24, 0, 0.38, 1) infinite;
 }
 
 @keyframes dashFlow {
@@ -129,28 +134,9 @@ body {
 }
 
 .route-flow {
-  animation: dashFlow 1.1s linear infinite;
+  animation: dashFlow 1s linear infinite;
 }
 
-@keyframes fogBreathe {
-  0%,
-  100% {
-    opacity: 0.55;
-    transform: scale(0.97);
-  }
-  50% {
-    opacity: 0.9;
-    transform: scale(1.03);
-  }
-}
-
-.fog-halo {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: fogBreathe 4.5s ease-in-out infinite;
-}
-
-/* Subtle clean scrollbar */
 .ws-scroll::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -162,14 +148,10 @@ body {
   background: rgba(100, 116, 139, 0.25);
   border-radius: 9999px;
 }
-.ws-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.45);
-}
 
 @media (prefers-reduced-motion: reduce) {
-  .pulse-ring,
-  .route-flow,
-  .fog-halo {
+  .sos-beacon-ring,
+  .route-flow {
     animation: none !important;
   }
   .ws-surface-interactive {

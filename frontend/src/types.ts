@@ -14,6 +14,8 @@ export interface Shelter {
   totalBeds: number;
   availableBeds: number;
   version: number;
+  weatherSource?: 'open-meteo-live' | 'cold-wave-drill';
+  weatherUpdatedAt?: string;
 }
 
 export interface DispatchUnit {
@@ -60,6 +62,7 @@ export interface Incident {
   assignedUnitCallSign: string | null;
   escalationCount: number;
   s3ProofUri: string | null;
+  sha256Seal?: string | null;
   version: number;
   triage: {
     agentSdk: string;
